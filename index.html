@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ตัวอย่างกราฟ Limit และความต่อเนื่อง</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;--card:#ffffff;--ink:#1f2937;--muted:#64748b;--line:#dbe3ef;
+      --primary:#2563eb;--accent:#0f766e;--warn:#c2410c;--bad:#b91c1c;--good:#047857;
+      --soft:#eef4ff;--soft2:#ecfdf5;--shadow:0 10px 24px rgba(15,23,42,.08)
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai","Tahoma",system-ui,sans-serif;line-height:1.5}
+    header{background:linear-gradient(135deg,#1d4ed8,#0f766e);color:#fff;padding:28px 20px 24px}
+    header .wrap{max-width:1220px;margin:auto}
+    h1{font-size:clamp(25px,4vw,38px);margin:0 0 6px}
+    header p{margin:0;opacity:.94;max-width:920px}
+    main{max-width:1220px;margin:auto;padding:18px 16px 38px}
+    .guide{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);margin-bottom:15px}
+    .guide strong{color:#1d4ed8}
+    .tabs{display:flex;gap:8px;overflow:auto;padding:2px 1px 10px;scrollbar-width:thin}
+    .tab-btn{white-space:nowrap;border:1px solid #cbd5e1;background:#fff;padding:9px 13px;border-radius:999px;cursor:pointer;font-size:14px;color:#334155;transition:.18s}
+    .tab-btn:hover{transform:translateY(-1px);border-color:#94a3b8}
+    .tab-btn.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+    .tab-panel{display:none}
+    .tab-panel.active{display:block}
+    .section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:8px 0 13px}
+    .section-head h2{margin:0;font-size:22px}
+    .section-head p{margin:3px 0 0;color:var(--muted);font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+    .card-head{padding:14px 15px 8px}
+    .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:#1d4ed8;margin-bottom:5px}
+    .card h3{margin:0;font-size:18px}
+    .formula{margin-top:3px;font-family:"Cambria Math","Times New Roman",serif;font-size:17px;color:#0f172a}
+    .plot-wrap{padding:0 12px}
+    canvas{display:block;width:100%;height:330px;border:1px solid #e5e7eb;border-radius:12px;background:#fff}
+    .legend{display:flex;flex-wrap:wrap;gap:10px;padding:7px 14px 2px;color:var(--muted);font-size:12px}
+    .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:var(--c)}
+    .controls{padding:9px 14px 14px;border-top:1px solid #edf0f5}
+    .range-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+    input[type=range]{width:100%;accent-color:#2563eb}
+    .a-value{min-width:62px;text-align:center;font-weight:700;color:#1d4ed8;background:var(--soft);border-radius:8px;padding:3px 5px}
+    .button-row{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 9px}
+    button.snap{border:1px solid #cbd5e1;background:#fff;padding:6px 9px;border-radius:8px;cursor:pointer;color:#334155}
+    button.snap:hover{background:#f8fafc;border-color:#94a3b8}
+    .results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .result{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:7px 8px;font-size:13px}
+    .result b{display:block;color:#475569;font-size:12px;font-weight:600}
+    .result span{font-family:"Cambria Math","Times New Roman",serif;font-size:16px;color:#0f172a}
+    .status{margin-top:8px;border-radius:10px;padding:8px 10px;font-size:13px}
+    .status.good{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+    .status.bad{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
+    footer{max-width:1220px;margin:0 auto 26px;padding:0 16px;color:var(--muted);font-size:13px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}canvas{height:300px}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>ตัวอย่างกราฟ Limit และความต่อเนื่อง</h1>
+    <p>เลือกแท็บประเภทกราฟ แล้วเลื่อนค่า <b>a</b> เพื่อพิจารณา <span style="font-family:Cambria Math,serif">lim<sub>x→a</sub> f(x)</span> จากด้านซ้าย ด้านขวา และค่าของฟังก์ชัน ณ จุดนั้น</p>
+  </div>
+</header>
+<main>
+  <div class="guide">
+    <strong>วิธีใช้:</strong> เลื่อนแถบค่า <b>a</b> หรือกดปุ่ม “จุดสำคัญ” เพื่อไปยังตำแหน่งที่ควรอภิปรายในห้องเรียน เส้นประแนวตั้งแสดงตำแหน่ง <b>x = a</b> จุดสีส้มแสดงค่าที่เข้าใกล้จากซ้ายและขวา ส่วนวงกลมโปร่งใช้แทนรูของกราฟ
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="panels"></div>
+</main>
+<footer>หมายเหตุ: ค่าอนันต์ (∞) ใช้บอกพฤติกรรมของฟังก์ชัน ไม่ใช่จำนวนจริง และบางกรณีมีเฉพาะลิมิตด้านเดียวเนื่องจากข้อจำกัดของโดเมน</footer>
+
+<script>
+const EPS=0.0001;
+const near=(a,b,t=1e-7)=>Math.abs(a-b)<t;
+const finite=n=>Number.isFinite(n);
+function fmt(v){
+  if(v===null||v===undefined) return 'ไม่มีค่า';
+  if(v==='DNE') return 'ไม่มีค่า';
+  if(v==='R-only') return 'มีเฉพาะด้านขวา';
+  if(v==='L-only') return 'มีเฉพาะด้านซ้าย';
+  if(v===Infinity) return '+∞';
+  if(v===-Infinity) return '−∞';
+  if(typeof v==='string') return v;
+  if(Math.abs(v)<1e-10) return '0';
+  const r=Math.round(v*1000)/1000;
+  return String(r).replace('-', '−');
+}
+function contAnalyze(fn,a){
+  const y=fn(a);
+  return {left:y,right:y,two:y,fa:y,continuous:true,note:'ลิมิตซ้าย ลิมิตขวา และ f(a) เท่ากัน'};
+}
+function noValue(text='ไม่มีค่า') {return text;}
+
+const categories=[
+ {id:'normal',title:'1. กราฟปกติ',subtitle:'ลิมิตมีค่าและฟังก์ชันต่อเนื่องทุกจุด',graphs:[
+  {name:'เส้นตรงเพิ่ม',formula:'f(x) = 2x + 1',xmin:-5,xmax:5,ymin:-10,ymax:12,step:.25,ordinary:2,special:2,fn:x=>2*x+1,analyze:a=>contAnalyze(x=>2*x+1,a)},
+  {name:'เส้นตรงลด',formula:'f(x) = −x + 2',xmin:-5,xmax:5,ymin:-5,ymax:9,step:.25,ordinary:-1,special:3,fn:x=>-x+2,analyze:a=>contAnalyze(x=>-x+2,a)}
+ ]},
+ {id:'curve',title:'2. กราฟโค้ง',subtitle:'กราฟโค้งสามารถต่อเนื่องได้เช่นเดียวกับเส้นตรง',graphs:[
+  {name:'พาราโบลา',formula:'f(x) = x² − 1',xmin:-4,xmax:4,ymin:-3,ymax:12,step:.25,ordinary:1,special:0,fn:x=>x*x-1,analyze:a=>contAnalyze(x=>x*x-1,a)},
+  {name:'ค่าสัมบูรณ์',formula:'f(x) = |x − 1|',xmin:-4,xmax:5,ymin:-1,ymax:6,step:.25,ordinary:3,special:1,fn:x=>Math.abs(x-1),analyze:a=>contAnalyze(x=>Math.abs(x-1),a)}
+ ]},
+ {id:'hole',title:'3. กราฟมีรู',subtitle:'ลิมิตอาจมีค่า แม้ f(a) ไม่มีค่า',graphs:[
+  {name:'รูที่ x = 1',formula:'f(x) = (x² − 1)/(x − 1)',xmin:-4,xmax:5,ymin:-4,ymax:7,step:.25,ordinary:0,special:1,fn:x=>near(x,1)?NaN:x+1,open:[{x:1,y:2}],analyze:a=>near(a,1)?{left:2,right:2,two:2,fa:'DNE',continuous:false,note:'กราฟเข้าใกล้ 2 ได้ แต่ไม่มีจุดทึบที่ x = 1'}:contAnalyze(x=>x+1,a)},
+  {name:'รูที่ x = 2',formula:'f(x) = (x² − 4)/(x − 2)',xmin:-4,xmax:5,ymin:-4,ymax:8,step:.25,ordinary:-1,special:2,fn:x=>near(x,2)?NaN:x+2,open:[{x:2,y:4}],analyze:a=>near(a,2)?{left:4,right:4,two:4,fa:'DNE',continuous:false,note:'ลดรูปได้เป็น x + 2 เมื่อ x ≠ 2'}:contAnalyze(x=>x+2,a)}
+ ]},
+ {id:'wrongdot',title:'4. จุดทึบอยู่ผิดตำแหน่ง',subtitle:'ลิมิตมีค่า แต่ f(a) ไม่เท่ากับลิมิต',graphs:[
+  {name:'กำหนด f(1) ใหม่',formula:'f(x) = x + 1 เมื่อ x ≠ 1 และ f(1) = 5',xmin:-4,xmax:5,ymin:-3,ymax:7,step:.25,ordinary:0,special:1,fn:x=>near(x,1)?5:x+1,open:[{x:1,y:2}],filled:[{x:1,y:5}],analyze:a=>near(a,1)?{left:2,right:2,two:2,fa:5,continuous:false,note:'ลิมิตเท่ากับ 2 แต่กำหนดค่าฟังก์ชันไว้ที่ 5'}:contAnalyze(x=>x+1,a)},
+  {name:'กำหนด f(−1) ใหม่',formula:'f(x) = x² เมื่อ x ≠ −1 และ f(−1) = 3',xmin:-4,xmax:4,ymin:-1,ymax:10,step:.25,ordinary:1,special:-1,fn:x=>near(x,-1)?3:x*x,open:[{x:-1,y:1}],filled:[{x:-1,y:3}],analyze:a=>near(a,-1)?{left:1,right:1,two:1,fa:3,continuous:false,note:'กราฟเข้าใกล้ 1 แต่จุดทึบอยู่ที่ 3'}:contAnalyze(x=>x*x,a)}
+ ]},
+ {id:'jump',title:'5. กราฟกระโดด',subtitle:'ลิมิตซ้ายและขวาไม่เท่ากัน จึงไม่มีลิมิตสองข้าง',graphs:[
+  {name:'ขั้นบันไดที่ x = 0',formula:'f(x) = 1 เมื่อ x < 0 และ f(x) = 3 เมื่อ x ≥ 0',xmin:-5,xmax:5,ymin:-1,ymax:5,step:.25,ordinary:2,special:0,fn:x=>x<0?1:3,open:[{x:0,y:1}],filled:[{x:0,y:3}],analyze:a=>near(a,0)?{left:1,right:3,two:'DNE',fa:3,continuous:false,note:'ลิมิตซ้าย = 1 แต่ลิมิตขวา = 3'}:contAnalyze(x=>x<0?1:3,a)},
+  {name:'เส้นตรงสองช่วง',formula:'f(x) = x เมื่อ x < 2 และ f(x) = x + 2 เมื่อ x ≥ 2',xmin:-4,xmax:6,ymin:-4,ymax:9,step:.25,ordinary:0,special:2,fn:x=>x<2?x:x+2,open:[{x:2,y:2}],filled:[{x:2,y:4}],analyze:a=>near(a,2)?{left:2,right:4,two:'DNE',fa:4,continuous:false,note:'เกิดการกระโดดจาก 2 ไป 4'}:contAnalyze(x=>x<2?x:x+2,a)}
+ ]},
+ {id:'domain',title:'6. กราฟมีขอบเขตโดเมน',subtitle:'บางจุดพิจารณาได้เพียงลิมิตด้านเดียว',graphs:[
+  {name:'รากที่สองด้านขวา',formula:'f(x) = √x',xmin:-3,xmax:6,ymin:-1,ymax:3.5,step:.25,ordinary:1,special:0,fn:x=>x<0?NaN:Math.sqrt(x),analyze:a=>{
+    if(a<0)return {left:'DNE',right:'DNE',two:'DNE',fa:'DNE',continuous:false,note:'อยู่นอกโดเมนของฟังก์ชันจำนวนจริง'};
+    if(near(a,0))return {left:'DNE',right:0,two:'R-only',fa:0,continuous:true,note:'ที่ขอบโดเมน พิจารณาลิมิตจากด้านขวา'};
+    return contAnalyze(x=>Math.sqrt(x),a);
+  }},
+  {name:'รากที่สองด้านซ้าย',formula:'f(x) = √(4 − x)',xmin:-2,xmax:7,ymin:-1,ymax:3.5,step:.25,ordinary:3,special:4,fn:x=>x>4?NaN:Math.sqrt(4-x),analyze:a=>{
+    if(a>4)return {left:'DNE',right:'DNE',two:'DNE',fa:'DNE',continuous:false,note:'อยู่นอกโดเมนของฟังก์ชันจำนวนจริง'};
+    if(near(a,4))return {left:0,right:'DNE',two:'L-only',fa:0,continuous:true,note:'ที่ขอบโดเมน พิจารณาลิมิตจากด้านซ้าย'};
+    return contAnalyze(x=>Math.sqrt(4-x),a);
+  }}
+ ]},
+ {id:'infinite',title:'7. กราฟพุ่งอนันต์',subtitle:'ค่าฟังก์ชันเพิ่มหรือลดโดยไม่มีขอบเขตใกล้เส้นกำกับแนวดิ่ง',graphs:[
+  {name:'พุ่งคนละทิศ',formula:'f(x) = 1/x',xmin:-5,xmax:5,ymin:-8,ymax:8,step:.25,ordinary:1,special:0,asym:[0],fn:x=>near(x,0)?NaN:1/x,analyze:a=>near(a,0)?{left:-Infinity,right:Infinity,two:'DNE',fa:'DNE',continuous:false,note:'ซ้ายพุ่งลง −∞ แต่ขวาพุ่งขึ้น +∞'}:contAnalyze(x=>1/x,a)},
+  {name:'พุ่งขึ้นทั้งสองด้าน',formula:'f(x) = 1/(x − 1)²',xmin:-4,xmax:6,ymin:-1,ymax:10,step:.25,ordinary:2,special:1,asym:[1],fn:x=>near(x,1)?NaN:1/((x-1)*(x-1)),analyze:a=>near(a,1)?{left:Infinity,right:Infinity,two:Infinity,fa:'DNE',continuous:false,note:'ทั้งสองด้านพุ่งขึ้น +∞; ไม่ใช่ลิมิตจำนวนจริง'}:contAnalyze(x=>1/((x-1)*(x-1)),a)}
+ ]},
+ {id:'oscillate',title:'8. กราฟแกว่ง',subtitle:'กราฟแกว่งไม่หยุด จึงไม่เข้าใกล้ค่าเดียว',graphs:[
+  {name:'แกว่งถี่ใกล้ x = 0',formula:'f(x) = sin(1/x)',xmin:-1.2,xmax:1.2,ymin:-1.5,ymax:1.5,step:.05,ordinary:.5,special:0,fn:x=>near(x,0,1e-9)?NaN:Math.sin(1/x),analyze:a=>near(a,0,1e-7)?{left:'แกว่ง',right:'แกว่ง',two:'DNE',fa:'DNE',continuous:false,note:'ค่าแกว่งระหว่าง −1 และ 1 โดยไม่เข้าใกล้ค่าเดียว'}:contAnalyze(x=>Math.sin(1/x),a)},
+  {name:'แกว่งถี่ใกล้ x = 1',formula:'f(x) = cos(1/(x − 1))',xmin:-.2,xmax:2.2,ymin:-1.5,ymax:1.5,step:.05,ordinary:1.5,special:1,fn:x=>near(x,1,1e-9)?NaN:Math.cos(1/(x-1)),analyze:a=>near(a,1,1e-7)?{left:'แกว่ง',right:'แกว่ง',two:'DNE',fa:'DNE',continuous:false,note:'เกิดการแกว่งถี่ขึ้นเมื่อ x เข้าใกล้ 1'}:contAnalyze(x=>Math.cos(1/(x-1)),a)}
+ ]}
+];
+
+function makeTabs(){
+ const tabs=document.getElementById('tabs'), panels=document.getElementById('panels');
+ categories.forEach((cat,i)=>{
+  const b=document.createElement('button');b.className='tab-btn'+(i===0?' active':'');b.textContent=cat.title;b.onclick=()=>activate(cat.id);tabs.appendChild(b);
+  const panel=document.createElement('section');panel.className='tab-panel'+(i===0?' active':'');panel.id='panel-'+cat.id;
+  panel.innerHTML=`<div class="section-head"><div><h2>${cat.title}</h2><p>${cat.subtitle}</p></div></div><div class="grid"></div>`;
+  const grid=panel.querySelector('.grid');
+  cat.graphs.forEach((g,j)=>grid.appendChild(makeCard(cat,g,j)));
+  panels.appendChild(panel);
+ });
+}
+function activate(id){
+ document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',categories[i].id===id));
+ document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+id));
+ const cat=categories.find(c=>c.id===id);cat.graphs.forEach(g=>renderGraph(g));
+}
+function makeCard(cat,g,j){
+ const card=document.createElement('article');card.className='card';
+ const key=cat.id+'-'+j;g.key=key;g.a=g.ordinary;
+ card.innerHTML=`
+  <div class="card-head"><span class="badge">ตัวอย่างที่ ${j+1}</span><h3>${g.name}</h3><div class="formula">${g.formula}</div></div>
+  <div class="plot-wrap"><canvas id="canvas-${key}" width="760" height="430"></canvas></div>
+  <div class="legend"><span style="--c:#2563eb">กราฟ f(x)</span><span style="--c:#f97316">ค่าที่เข้าใกล้จากซ้าย–ขวา</span><span style="--c:#dc2626">ตำแหน่ง x = a</span></div>
+  <div class="controls">
+    <div class="range-row"><label for="range-${key}"><b>a</b></label><input id="range-${key}" type="range" min="${g.xmin}" max="${g.xmax}" step="${g.step}" value="${g.a}"><div class="a-value" id="aval-${key}">a = ${fmt(g.a)}</div></div>
+    <div class="button-row"><button class="snap" data-v="${g.ordinary}">จุดทั่วไป: ${fmt(g.ordinary)}</button><button class="snap" data-v="${g.special}">จุดสำคัญ: ${fmt(g.special)}</button></div>
+    <div class="results">
+      <div class="result"><b>ลิมิตด้านซ้าย</b><span id="left-${key}"></span></div>
+      <div class="result"><b>ลิมิตด้านขวา</b><span id="right-${key}"></span></div>
+      <div class="result"><b>ลิมิตสองข้าง</b><span id="two-${key}"></span></div>
+      <div class="result"><b>ค่าฟังก์ชัน f(a)</b><span id="fa-${key}"></span></div>
+    </div>
+    <div class="status" id="status-${key}"></div>
+  </div>`;
+ const range=card.querySelector('input[type=range]');
+ range.oninput=e=>{g.a=Number(e.target.value);update(g)};
+ card.querySelectorAll('.snap').forEach(btn=>btn.onclick=()=>{g.a=Number(btn.dataset.v);range.value=g.a;update(g)});
+ setTimeout(()=>update(g),0);
+ return card;
+}
+function update(g){
+ const a=g.a, r=g.analyze(a);
+ document.getElementById('aval-'+g.key).textContent='a = '+fmt(a);
+ document.getElementById('left-'+g.key).textContent=fmt(r.left);
+ document.getElementById('right-'+g.key).textContent=fmt(r.right);
+ document.getElementById('two-'+g.key).textContent=fmt(r.two);
+ document.getElementById('fa-'+g.key).textContent=fmt(r.fa);
+ const st=document.getElementById('status-'+g.key);
+ st.className='status '+(r.continuous?'good':'bad');
+ st.innerHTML=(r.continuous?'✓ ':'△ ')+(r.continuous?'ต่อเนื่องที่ตำแหน่งนี้ — ':'ไม่ต่อเนื่องหรือไม่มีลิมิตสองข้าง — ')+r.note;
+ renderGraph(g);
+}
+function renderGraph(g){
+ const canvas=document.getElementById('canvas-'+g.key);if(!canvas)return;
+ const ctx=canvas.getContext('2d'), W=canvas.width,H=canvas.height;
+ const pad={l:54,r:20,t:18,b:38};
+ const pw=W-pad.l-pad.r, ph=H-pad.t-pad.b;
+ const tx=x=>pad.l+(x-g.xmin)/(g.xmax-g.xmin)*pw;
+ const ty=y=>pad.t+(g.ymax-y)/(g.ymax-g.ymin)*ph;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+ // grid
+ ctx.strokeStyle='#eef2f7';ctx.lineWidth=1;
+ for(let x=Math.ceil(g.xmin);x<=Math.floor(g.xmax);x++)line(tx(x),pad.t,tx(x),H-pad.b);
+ for(let y=Math.ceil(g.ymin);y<=Math.floor(g.ymax);y++)line(pad.l,ty(y),W-pad.r,ty(y));
+ // axes
+ ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.3;
+ if(g.xmin<=0&&g.xmax>=0)line(tx(0),pad.t,tx(0),H-pad.b);
+ if(g.ymin<=0&&g.ymax>=0)line(pad.l,ty(0),W-pad.r,ty(0));
+ ctx.fillStyle='#64748b';ctx.font='12px Tahoma';ctx.textAlign='center';ctx.textBaseline='top';
+ for(let x=Math.ceil(g.xmin);x<=Math.floor(g.xmax);x++){if(x===0)continue;ctx.fillText(x,tx(x),H-pad.b+6)}
+ ctx.textAlign='right';ctx.textBaseline='middle';
+ for(let y=Math.ceil(g.ymin);y<=Math.floor(g.ymax);y++){if(y===0)continue;ctx.fillText(y,pad.l-7,ty(y))}
+ // asymptotes
+ (g.asym||[]).forEach(x=>{ctx.setLineDash([6,5]);ctx.strokeStyle='#a855f7';ctx.lineWidth=1.5;line(tx(x),pad.t,tx(x),H-pad.b);ctx.setLineDash([])});
+ // function graph, split on discontinuities and clipping jumps
+ ctx.strokeStyle='#2563eb';ctx.lineWidth=2.3;ctx.setLineDash([]);ctx.beginPath();
+ let prev=null,started=false;const N=1600;
+ for(let i=0;i<=N;i++){
+  const x=g.xmin+(g.xmax-g.xmin)*i/N;const y=g.fn(x);const inside=finite(y)&&y>=g.ymin-1&&y<=g.ymax+1;
+  const px=tx(x),py=ty(Math.max(g.ymin-1,Math.min(g.ymax+1,y)));
+  const jump=prev&&finite(prev.y)&&finite(y)&&Math.abs(y-prev.y)>(g.ymax-g.ymin)*.45;
+  if(!inside||jump){started=false;prev={x,y};continue}
+  if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py);
+  prev={x,y};
+ }
+ ctx.stroke();
+ // selected a line
+ ctx.setLineDash([7,5]);ctx.strokeStyle='#dc2626';ctx.lineWidth=1.5;line(tx(g.a),pad.t,tx(g.a),H-pad.b);ctx.setLineDash([]);
+ ctx.fillStyle='#dc2626';ctx.textAlign='center';ctx.textBaseline='top';ctx.font='bold 13px Tahoma';ctx.fillText('a = '+fmt(g.a),tx(g.a),pad.t+4);
+ // approach points
+ const span=g.xmax-g.xmin,delta=Math.max(span*.03,g.step*1.4);
+ [g.a-delta,g.a+delta].forEach(x=>{if(x<g.xmin||x>g.xmax)return;const y=g.fn(x);if(finite(y)&&y>=g.ymin&&y<=g.ymax)point(tx(x),ty(y),5,'#f97316',true)});
+ // special circles
+ (g.open||[]).forEach(p=>point(tx(p.x),ty(p.y),6,'#2563eb',false));
+ (g.filled||[]).forEach(p=>point(tx(p.x),ty(p.y),6,'#2563eb',true));
+ // selected function point if finite
+ const ya=g.fn(g.a);if(finite(ya)&&ya>=g.ymin&&ya<=g.ymax)point(tx(g.a),ty(ya),5,'#0f766e',true);
+ function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ function point(x,y,r,c,fill){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill?c:'#fff';ctx.strokeStyle=c;ctx.lineWidth=2.4;fill&&ctx.fill();ctx.stroke()}
+}
+makeTabs();
+window.addEventListener('resize',()=>categories.forEach(c=>c.graphs.forEach(g=>renderGraph(g))));
+</script>
+</body>
+</html>
